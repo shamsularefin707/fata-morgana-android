@@ -20,6 +20,8 @@ startup archive that runs first. It:
 - lets the game skip any plugin that doesn't exist on Android, and fills in what's missing
 - keeps save files in a `savedata/` folder inside the game folder
 - reads the language from `language.txt` (the PC build asks Steam)
+- shows the game's yes/no questions (overwrite save, load, return to title) as native Android
+  dialogs. The PC version opens them in a second window, which freezes the game on Android.
 - then starts the game's own, unmodified scripts
 
 The source is [`src/startup.tjs`](src/startup.tjs).

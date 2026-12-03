@@ -74,3 +74,23 @@ global.KAGWindow_config_override = function() {
 };
 
 Scripts.execStorage(System.exePath + "fata_main.xp3>system/Initialize.tjs");
+
+// Yes/no questions (save over a slot, load, delete, return to title, exit).
+// The game asks them through askYesNo, which opens a second Window and blocks
+// in showModal(). Android has no second windows: krkr2 draws the dialog image
+// over the whole screen, taps never reach its buttons, and the game is stuck.
+// Ask with the engine's native dialog instead. In krkr2,
+// System.inform(text, caption, [buttons]) returns the index of the button
+// pressed, and dismissing the dialog returns the last one ("No"), so backing
+// out never confirms anything.
+// Initialize.tjs has returned at this point; the first scenario is still
+// waiting on its opening [wait], so nothing has asked a question yet.
+delete global.askYesNo;   // a lazy property that would load YesNoDialog.tjs
+global.askYesNo = function(message, caption = "System") {
+	var r = System.inform(message, caption, ["Yes", "No"]);
+	if (typeof r == "Integer") return r == 0;
+	// An engine without button support: go back to the game's own dialog.
+	delete global.askYesNo;
+	KAGLoadScript("YesNoDialog.tjs");
+	return global.askYesNo(message, caption);
+};
