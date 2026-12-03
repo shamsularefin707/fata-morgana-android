@@ -101,3 +101,5 @@ $t = [IO.File]::ReadAllText("$PWD\src\startup.tjs")
 *The House in Fata Morgana* © Novectacle; English release by MangaGamer. This is an unofficial fan
 project, not affiliated with or endorsed by them. No game files are distributed here. Please don't
 open issues or pull requests that contain game data or links to it.
+
+The patch and tools in this repo are released under the [MIT License](LICENSE). The game is not.
