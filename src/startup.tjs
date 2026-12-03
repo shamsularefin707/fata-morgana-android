@@ -1,0 +1,76 @@
+// startup.tjs - Android (Kirikiroid2) bootstrap for The House in Fata Morgana
+//
+// The original game data lives untouched in fata_main.xp3 (the PC data.xp3, renamed).
+// This file runs first, makes the Windows-only parts of the PC release safe on
+// Android, then hands control to the game's own system/Initialize.tjs.
+
+{
+	var mainArc = System.exePath + "fata_main.xp3";
+	if (!Storages.isExistentStorage(mainArc)) {
+		System.inform("fata_main.xp3 was not found next to data.xp3.\n"
+			+ "Copy the PC game's data.xp3 into this folder and rename it to fata_main.xp3.");
+		System.exit();
+	}
+
+	// Same folder layout as the PC data.xp3. These are added first, so the
+	// language archive and patches the game adds later still take priority.
+	var dirs = ["bgimage/", "bgm/", "fadech/", "fgimage/", "image/", "others/",
+		"rule/", "scenario/", "sound/", "steam/", "system/", "video/"];
+	for (var i = 0; i < dirs.count; i++)
+		Storages.addAutoPath(mainArc + ">" + dirs[i]);
+
+	// Optional language.txt (en, jp, fr, it, ko, pt-br, ru, zh). The PC build asks
+	// Steam for the language; with no Steam on the phone it falls back to English.
+	var langFile = System.exePath + "language.txt";
+	if (System.getArgument("-language") === void && Storages.isExistentStorage(langFile)) {
+		var lines = [].load(langFile);
+		if (lines.count > 0) {
+			var lang = ((string)lines[0]).trim();
+			if (lang != "") System.setArgument("-language", lang);
+		}
+	}
+}
+
+// There is no Steam on Android. Initialize.tjs reads this global before it
+// links krkrsteam.dll, so it has to exist even when that link is skipped.
+global.Steam = void;
+
+// Missing Windows plugins log a message instead of stopping the game.
+global.android_origPluginsLink = Plugins.link;
+Plugins.link = function(name) {
+	try {
+		global.android_origPluginsLink(name);
+	} catch (e) {
+		Debug.message("[android] plugin not available, skipped: " + name + " (" + e.message + ")");
+	}
+	global.android_afterPlugin(name);
+};
+
+// Replacements for what a skipped plugin would have provided.
+global.android_afterPlugin = function(name) {
+	name = name.toLowerCase();
+	if (name == "addfont.dll" && typeof System.addFont == "undefined") {
+		// Phone fonts come from Kirikiroid2's own font setting.
+		System.addFont = function(path, priv) { return 0; };
+	} else if (name == "fstat.dll" && typeof Storages.dirlist == "undefined") {
+		Storages.dirlist = function(path) { return []; };
+	} else if (name == "adjustmoni.dll" && typeof global.AdjustMoni == "undefined") {
+		// Only used to keep the yes/no dialog on one monitor; a phone has one screen.
+		global.AdjustMoni = function(d) { return %[ "x" => d.left2, "y" => d.top2 ]; };
+	}
+};
+
+// The PC build points its data folder at a Windows %APPDATA% path; leave
+// Kirikiroid2's default alone instead.
+global.android_origSetArgument = System.setArgument;
+System.setArgument = function(name, value) {
+	if (name == "-datapath") return;
+	global.android_origSetArgument(name, value);
+};
+
+// Keep save files inside the game folder on the phone (easy to back up or copy).
+global.KAGWindow_config_override = function() {
+	saveDataLocation = System.exePath + "savedata";
+};
+
+Scripts.execStorage(System.exePath + "fata_main.xp3>system/Initialize.tjs");
